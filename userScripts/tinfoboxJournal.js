@@ -61,7 +61,7 @@ async function onClick(event) {
  * Normalize or add infobox-journal templates.
  *
  * Reorders and reformats existing infoboxes, or adds a new pre-formatted;
- * also tries to pre-fill some values; removes redundant '{{italic title}}'.
+ * also tries to pre-fill some values; removes redundant '{{italic_title}}'.
  *
  * @param {string} wikitext
  * @returns {Promise<[string, string, HelperData]>} Modified wikitext, edit summary, HelperData.
@@ -73,11 +73,12 @@ export async function fixInfoboxJournals(wikitext) {
     // const _imNames = ['infobox magazine', 'infobox periodical', 'infobox publication',
     //  'infobox pulps'];
     const templateData = await getInfoboxJournalTemplateData();
-    // Alternative names of {{italic title}}
+    // Alternative names of {{italic_title}}
     const italicNames = ['italic title', 'ital', 'italic', 'italic title infobox',
         'italics', 'italics title', 'italicstitle', 'italictitle', 'title italic',
         'italicised title', 'italicisedtitle', 'italicize title',
-        'italicized title', 'italicizedtitle', 'italicizetitle'];
+        'italicized title', 'italicizedtitle', 'italicizetitle',
+        'italic_title'];
     let result = wikitext;
     let summary = 'with ([[User:Tokenzero/infoboxJournal|infoboxJournal.js]])';
     const helperData = new HelperData();
@@ -240,7 +241,7 @@ async function rebuildInfoboxJournal(ijt, wikitext, templateData) {
  */
 async function prefillParameters(data, wikitext) {
     // Title
-    data.param('title').proposedValue = mw.config.get('wgTitle').replace(/\s+\(.+/, '');
+    data.param('name').proposedValue = mw.config.get('wgTitle').replace(/\s+\(.+/, '');
 
     // Prefills based on categories.
     let categories = [];
@@ -341,14 +342,14 @@ async function prefillParameters(data, wikitext) {
         // Open access
         const ancestor = /^Open access journals/;
         if (category === 'Delayed open access journals')
-            data.param('openaccess').proposedValue = '[[Delayed open access journal|Delayed]]';
+            data.param('open_access').proposedValue = '[[Delayed open access journal|Delayed]]';
         else if (category === 'Hybrid open access journals')
-            data.param('openaccess').proposedValue = '[[Hybrid open access journal|Hybrid]]';
-        else if (!data.param('openaccess').proposedValue &&
+            data.param('open_access').proposedValue = '[[Hybrid open access journal|Hybrid]]';
+        else if (!data.param('open_access').proposedValue &&
                  !category.includes('Commons') &&
                  category.endsWith('journals') &&
                  await util.isCategoryChildOf(category, ancestor, /journals/, 1))
-            data.param('openaccess').proposedValue = 'Yes';
+            data.param('open_access').proposedValue = 'Yes';
     }
     if (historyStart || historyEnd !== 'present')
         data.param('history').proposedValue = historyStart + '–' + historyEnd;
@@ -375,10 +376,10 @@ async function prefillParameters(data, wikitext) {
         if (template.name.toLowerCase() === 'issn') {
             for (const param of template.parameters) {
                 if (typeof param.name === 'number') {
-                    if (!data.param('ISSN').proposedValue) {
-                        data.param('ISSN').proposedValue = param.value;
-                    } else if (data.param('ISSN').proposedValue !== param.value) {
-                        data.param('ISSN').messages.push({
+                    if (!data.param('issn').proposedValue) {
+                        data.param('issn').proposedValue = param.value;
+                    } else if (data.param('issn').proposedValue !== param.value) {
+                        data.param('issn').messages.push({
                             type: 'warning',
                             message: `Found another: ${param.value}`
                         });
@@ -389,10 +390,10 @@ async function prefillParameters(data, wikitext) {
         if (template.name.toLowerCase() === 'eissn') {
             for (const param of template.parameters) {
                 if (typeof param.name === 'number') {
-                    if (!data.param('eISSN').proposedValue) {
-                        data.param('eISSN').proposedValue = param.value;
-                    } else if (data.param('eISSN').proposedValue !== param.value) {
-                        data.param('eISSN').messages.push({
+                    if (!data.param('eissn').proposedValue) {
+                        data.param('eissn').proposedValue = param.value;
+                    } else if (data.param('eissn').proposedValue !== param.value) {
+                        data.param('eissn').messages.push({
                             type: 'warning',
                             message: `Found another: ${param.value}.`
                         });
@@ -428,8 +429,8 @@ async function getInfoboxJournalTemplateData() {
     console.log('Fetched TemplateData:', templateData);
 
     templateData.paramOrder = [
-        'title',
-        'italic title',
+        'name',
+        'italic_title',
         'image', 'image_size', 'alt',
         'caption',
         'former_name',
@@ -437,41 +438,41 @@ async function getInfoboxJournalTemplateData() {
         'bluebook',
         'mathscinet',
         'nlm',
-        'bypass-rcheck',
+        'bypass_rcheck',
         'discipline',
-        'peer-reviewed',
+        'peer_reviewed',
         'language',
         'editor',
         'publisher',
         'country',
         'history',
         'frequency',
-        'openaccess', 'license',
-        'impact', 'impact-year',
-        'ISSNlabel', 'ISSN', 'eISSN', 'CODEN', 'JSTOR', 'LCCN', 'OCLC',
-        'ISSN2label', 'ISSN2', 'eISSN2', 'CODEN2', 'JSTOR2', 'LCCN2', 'OCLC2', // Added
-        'ISSN3label', 'ISSN3', 'eISSN3', 'CODEN3', 'JSTOR3', 'LCCN3', 'OCLC3', // Added
-        'ISSN4label', 'ISSN4', 'eISSN4', 'CODEN4', 'JSTOR4', 'LCCN4', 'OCLC4', // Added
-        'ISSN5label', 'ISSN5', 'eISSN5', 'CODEN5', 'JSTOR5', 'LCCN5', 'OCLC5', // Added
-        'ISSN6label', 'ISSN6', 'eISSN6', 'CODEN6', 'JSTOR6', 'LCCN6', 'OCLC6', // Added
-        'ISSN7label', 'ISSN7', 'eISSN7', 'CODEN7', 'JSTOR7', 'LCCN7', 'OCLC7', // Added
-        'ISSN8label', 'ISSN8', 'eISSN8', 'CODEN8', 'JSTOR8', 'LCCN8', 'OCLC8', // Added
-        'ISSN9label', 'ISSN9', 'eISSN9', 'CODEN9', 'JSTOR9', 'LCCN9', 'OCLC9', // Added
+        'open_access', 'license',
+        'impact_factor', 'impact_factor_year',
+        'issn_label', 'issn', 'eissn', 'coden', 'jstor', 'lccn', 'oclc',
+        'issn_label2', 'issn2', 'eissn2', 'coden2', 'jstor2', 'lccn2', 'oclc2', // Added
+        'issn_label3', 'issn3', 'eissn3', 'coden3', 'jstor3', 'lccn3', 'oclc3', // Added
+        'issn_label4', 'issn4', 'eissn4', 'coden4', 'jstor4', 'lccn4', 'oclc4', // Added
+        'issn_label5', 'issn5', 'eissn5', 'coden5', 'jstor5', 'lccn5', 'oclc5', // Added
+        'issn_label6', 'issn6', 'eissn6', 'coden6', 'jstor6', 'lccn6', 'oclc6', // Added
+        'issn_label7', 'issn7', 'eissn7', 'coden7', 'jstor7', 'lccn7', 'oclc7', // Added
+        'issn_label8', 'issn8', 'eissn8', 'coden8', 'jstor8', 'lccn8', 'oclc8', // Added
+        'issn_label9', 'issn9', 'eissn9', 'coden9', 'jstor9', 'lccn9', 'oclc9', // Added
         'website',
-        'link1', 'link1-name',
-        'link2', 'link2-name',
-        'link3', 'link3-name', // Added
-        'link4', 'link4-name', // Added
-        'link5', 'link5-name', // Added
-        'boxwidth', 'RSS', 'atom'
+        'link1', 'link1_name',
+        'link2', 'link2_name',
+        'link3', 'link3_name', // Added
+        'link4', 'link4_name', // Added
+        'link5', 'link5_name', // Added
+        'boxwidth', 'rss', 'atom'
     ];
 
-    const addSuggested = ['ISSNlabel', 'link2', 'link2-name'];
+    const addSuggested = ['link2', 'link2_name'];
     for (const paramName of addSuggested)
         templateData.param(paramName).suggested = true;
 
     const weaklySuggested = ['bluebook', 'mathscinet', 'nlm',
-        'peer-reviewed', 'image_size', 'alt', 'caption', 'ISSNlabel'];
+        'peer_reviewed', 'image_size', 'alt', 'caption', 'issn_label'];
     for (const paramName of weaklySuggested) {
         templateData.param(paramName).suggested = false;
         templateData.param(paramName).weaklySuggested = true;
