@@ -49,7 +49,7 @@ async function onClick(event) {
             $('#wpSummary').val(summary);
         helperData.buildWidget().insertBefore($('#wikiDiff, .mw-editform')[0]);
     } else {
-        mw.notify('Standarizing infobox journals...', { type: 'info' });
+        mw.notify('Standardizing infobox journals...', { type: 'info' });
         const wikitext = await util.getWikitext(mw.config.get('wgPageName'));
         const [newWikitext, summary, helperData] = await fixInfoboxJournals(wikitext);
         sessionStorage.setItem('tinfoboxHelperData', helperData.toJSONString());
